@@ -1,103 +1,256 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { Search, Volume2, BookOpen } from "lucide-react";
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [word, setWord] = useState("");
+  const [data, setData] = useState<any>(null);
+  const [error, setError] = useState("");
+  const [partOfSpeech, setPartOfSpeech] = useState("all");
+  const [loading, setLoading] = useState(false);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  // Using fetch instead of axios since axios isn't available in this environment
+  // But structured like axios usage
+  const fetchDefinition = async () => {
+    if (!word.trim()) return;
+    setError("");
+    setData(null);
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        `https://api.dictionaryapi.dev/api/v2/entries/en/${word.trim()}`
+      );
+      
+      if (!response.ok) {
+        throw new Error("Word not found");
+      }
+      
+      const result = await response.json();
+      setData(result[0]);
+      setPartOfSpeech("all"); // Reset filter when new word is searched
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleKeyPress = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter') {
+      fetchDefinition();
+    }
+  };
+
+  const playPronunciation = (audioUrl?: string) => {
+    if (audioUrl) {
+      const audio = new Audio(audioUrl);
+      audio.play();
+    }
+  };
+
+  // Get unique parts of speech (this fixes the duplicate "verb" issue)
+  const getUniqueParts = (meanings: any[]) => {
+    const parts = meanings?.map((m: any) => m.partOfSpeech) || [];
+    return [...new Set(parts)]; // Remove duplicates
+  };
+
+  const filteredMeanings =
+    partOfSpeech === "all"
+      ? data?.meanings
+      : data?.meanings.filter((m: any) => m.partOfSpeech === partOfSpeech);
+
+  const uniqueParts = data ? getUniqueParts(data.meanings) : [];
+  const audioUrl = data?.phonetics?.find((p: any) => p.audio)?.audio;
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+      <div className="max-w-4xl mx-auto px-4 py-8 sm:py-16">
+        
+        {/* Header */}
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full shadow-sm mb-6">
+            <BookOpen className="w-7 h-7 text-slate-600" />
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-light text-slate-800 mb-3">
+            Dictionary
+          </h1>
+          <p className="text-slate-500 text-lg">
+            Simple word lookup
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+        {/* Search */}
+        <div className="mb-12">
+          <div className="relative max-w-lg mx-auto">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-800" />
+              <input
+                type="text"
+                placeholder="Enter a word..."
+                value={word}
+                onChange={(e) => setWord(e.target.value)}
+                onKeyPress={handleKeyPress}
+                className="w-full pl-12 pr-4 py-4 text-lg bg-white border text-slate-800 border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all duration-200 shadow-sm"
+              />
+            </div>
+            <button
+              onClick={fetchDefinition}
+              disabled={loading}
+              className="w-full mt-4 py-3 bg-slate-800 hover:bg-slate-700 disabled:bg-slate-400 text-white font-medium rounded-xl transition-colors duration-200"
+            >
+              {loading ? "Searching..." : "Search"}
+            </button>
+          </div>
+        </div>
+
+        {/* Error */}
+        {error && (
+          <div className="max-w-lg mx-auto mb-8">
+            <div className="p-4 bg-red-50 border border-red-100 rounded-xl">
+              <p className="text-red-600 text-center">{error}</p>
+            </div>
+          </div>
+        )}
+
+        {/* Results */}
+        {data && (
+          <div className="space-y-8">
+            
+            {/* Word Header Card */}
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+              <div className="text-center">
+                <h2 className="text-4xl sm:text-5xl font-light text-slate-800 mb-4">
+                  {data.word}
+                </h2>
+                
+                <div className="flex items-center justify-center gap-4 flex-wrap">
+                  {data.phonetic && (
+                    <span className="text-slate-500 text-xl font-mono bg-slate-50 px-4 py-2 rounded-lg">
+                      {data.phonetic}
+                    </span>
+                  )}
+                  {audioUrl && (
+                    <button
+                      onClick={() => playPronunciation(audioUrl)}
+                      className="flex items-center gap-2 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-600 rounded-lg transition-colors duration-200 border border-blue-200"
+                    >
+                      <Volume2 className="w-4 h-4" />
+                      Listen
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Part of Speech Filter Card */}
+            {uniqueParts.length > 1 && (
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                <h3 className="text-sm font-medium text-slate-600 mb-4 text-center">
+                  Filter by part of speech
+                </h3>
+                <div className="flex justify-center">
+                  <div className="flex flex-wrap gap-2 p-1 bg-slate-50 rounded-xl">
+                    <button
+                      onClick={() => setPartOfSpeech("all")}
+                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${
+                        partOfSpeech === "all"
+                          ? "bg-white text-slate-800 shadow-sm"
+                          : "text-slate-600 hover:text-slate-800"
+                      }`}
+                    >
+                      All
+                    </button>
+                    {uniqueParts.map((part, i) => (
+                      <button
+                        key={i}
+                        onClick={() => setPartOfSpeech(part)}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-colors duration-200 ${
+                          partOfSpeech === part
+                            ? "bg-white text-slate-800 shadow-sm"
+                            : "text-slate-600 hover:text-slate-800"
+                        }`}
+                      >
+                        {part}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Definitions Cards */}
+            <div className="space-y-6">
+              {filteredMeanings?.map((meaning: any, i: number) => (
+                <div key={i} className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+                  
+                  {/* Part of Speech Header */}
+                  <div className="mb-6">
+                    <h3 className="text-xl font-medium text-slate-700 capitalize mb-2">
+                      {meaning.partOfSpeech}
+                    </h3>
+                    <div className="w-16 h-px bg-slate-300"></div>
+                  </div>
+
+                  {/* Definitions */}
+                  <div className="space-y-6">
+                    {meaning.definitions.map((def: any, j: number) => (
+                      <div key={j} className="space-y-4">
+                        
+                        {/* Definition */}
+                        <div className="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                          <p className="text-lg text-slate-800 leading-relaxed">
+                            {def.definition}
+                          </p>
+                        </div>
+                        
+                        {/* Example */}
+                        {def.example && (
+                          <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
+                            <p className="text-sm text-blue-600 font-medium mb-2">Example:</p>
+                            <p className="text-blue-800 italic">
+                              "{def.example}"
+                            </p>
+                          </div>
+                        )}
+                        
+                        {/* Synonyms */}
+                        {def.synonyms?.length > 0 && (
+                          <div className="p-4 bg-green-50 rounded-xl border border-green-100">
+                            <p className="text-sm text-green-600 font-medium mb-3">Similar words:</p>
+                            <div className="flex flex-wrap gap-2">
+                              {def.synonyms.slice(0, 6).map((synonym: string, k: number) => (
+                                <button
+                                  key={k}
+                                  onClick={() => {
+                                    setWord(synonym);
+                                    fetchDefinition();
+                                  }}
+                                  className="px-3 py-2 bg-white hover:bg-green-100 text-green-700 text-sm rounded-lg transition-colors duration-200 border border-green-200 shadow-sm"
+                                >
+                                  {synonym}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                        
+                        {/* Separator between definitions */}
+                        {j < meaning.definitions.length - 1 && (
+                          <div className="pt-2">
+                            <div className="w-full h-px bg-slate-200"></div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
